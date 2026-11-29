@@ -3,6 +3,7 @@
 不引 SDK 的原因和 server 一样：协议就四步，看得见比封装好。
 跑：`uv run python scripts/mcp_smoke.py`
 """
+
 from __future__ import annotations
 
 import json
@@ -25,16 +26,31 @@ def send(proc: subprocess.Popen, msg: dict) -> dict:
 def main() -> int:
     cmd = [sys.executable, "-m", "kb.mcp_server"]
     proc = subprocess.Popen(
-        cmd, cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE, text=True, encoding="utf-8", bufsize=1,
+        cmd,
+        cwd=ROOT,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        encoding="utf-8",
+        bufsize=1,
     )
     try:
-        init = send(proc, {"jsonrpc": "2.0", "id": 1, "method": "initialize",
-                           "params": {"protocolVersion": "2024-11-05", "capabilities": {}}})
+        init = send(
+            proc,
+            {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "initialize",
+                "params": {"protocolVersion": "2024-11-05", "capabilities": {}},
+            },
+        )
         assert init["result"]["serverInfo"]["name"] == "kb-agent", init
         print("initialize ✅", init["result"]["serverInfo"])
 
-        proc.stdin.write(json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n")
+        proc.stdin.write(
+            json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n"
+        )
         proc.stdin.flush()
 
         tools = send(proc, {"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
@@ -42,20 +58,47 @@ def main() -> int:
         print("tools/list ✅", names)
         assert names == ["ask_vault", "search_vault", "lint_vault"], names
 
-        found = send(proc, {"jsonrpc": "2.0", "id": 3, "method": "tools/call",
-                            "params": {"name": "search_vault", "arguments": {"query": "个人网站", "k": 2}}})
+        found = send(
+            proc,
+            {
+                "jsonrpc": "2.0",
+                "id": 3,
+                "method": "tools/call",
+                "params": {
+                    "name": "search_vault",
+                    "arguments": {"query": "个人网站", "k": 2},
+                },
+            },
+        )
         text = found["result"]["content"][0]["text"]
         print("search_vault ✅ 头一行：", text.splitlines()[0][:80])
         assert "个人网站计划" in text, text
 
-        asked = send(proc, {"jsonrpc": "2.0", "id": 4, "method": "tools/call",
-                            "params": {"name": "ask_vault", "arguments": {"question": "个人网站计划里定了哪几个时间点？"}}})
+        asked = send(
+            proc,
+            {
+                "jsonrpc": "2.0",
+                "id": 4,
+                "method": "tools/call",
+                "params": {
+                    "name": "ask_vault",
+                    "arguments": {"question": "个人网站计划里定了哪几个时间点？"},
+                },
+            },
+        )
         answer = asked["result"]["content"][0]["text"]
         print("ask_vault ✅ 长度", len(answer), "· 带出处：", "[[" in answer)
         assert "2027" in answer or "2026-12" in answer, answer
 
-        bad = send(proc, {"jsonrpc": "2.0", "id": 5, "method": "tools/call",
-                          "params": {"name": "no_such_tool", "arguments": {}}})
+        bad = send(
+            proc,
+            {
+                "jsonrpc": "2.0",
+                "id": 5,
+                "method": "tools/call",
+                "params": {"name": "no_such_tool", "arguments": {}},
+            },
+        )
         print("未知工具 ✅ 返回错误码", bad["error"]["code"])
         assert bad["error"]["code"] == -32602
 

@@ -6,6 +6,7 @@
 今晚只开放**只读**工具。写盘能力等到第 3 晚跟 ingest 一起接进来 ——
 先让它学会查、再让它学会改，出问题时才分得清是检索的锅还是写入的锅。
 """
+
 from __future__ import annotations
 
 import json
@@ -34,8 +35,14 @@ SCHEMAS: list[dict] = [
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "query": {"type": "string", "description": "中文或英文关键词，用空格分开多个词"},
-                    "k": {"type": "integer", "description": "返回几条，默认 6，最多 10"},
+                    "query": {
+                        "type": "string",
+                        "description": "中文或英文关键词，用空格分开多个词",
+                    },
+                    "k": {
+                        "type": "integer",
+                        "description": "返回几条，默认 6，最多 10",
+                    },
                 },
                 "required": ["query"],
             },
@@ -49,8 +56,14 @@ SCHEMAS: list[dict] = [
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "rel": {"type": "string", "description": "相对库根的路径，如 40-产出/简历素材库.md"},
-                    "focus": {"type": "string", "description": "可选。只查一件事时填关键词（如 lint / 收件箱 / 2,834），只摘含这些词的段落；要整页就别传"},
+                    "rel": {
+                        "type": "string",
+                        "description": "相对库根的路径，如 40-产出/简历素材库.md",
+                    },
+                    "focus": {
+                        "type": "string",
+                        "description": "可选。只查一件事时填关键词（如 lint / 收件箱 / 2,834），只摘含这些词的段落；要整页就别传",
+                    },
                 },
                 "required": ["rel"],
             },
@@ -64,8 +77,14 @@ SCHEMAS: list[dict] = [
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "type": {"type": "string", "description": "如 项目 / 领域 / 产出 / 概念 / 实体"},
-                    "status": {"type": "string", "description": "如 待验收 / 已验收 / 草稿"},
+                    "type": {
+                        "type": "string",
+                        "description": "如 项目 / 领域 / 产出 / 概念 / 实体",
+                    },
+                    "status": {
+                        "type": "string",
+                        "description": "如 待验收 / 已验收 / 草稿",
+                    },
                 },
             },
         },
@@ -111,7 +130,9 @@ class ToolBox:
                 f"   摘要：{hit.snippet}"
             )
         if any(len(h.page.body or "") > EXCERPT_MIN for h in hits):
-            lines.append("注：长页整页读很贵。只查一件事时给 read_page 传 focus=关键词，只摘相关段落。")
+            lines.append(
+                "注：长页整页读很贵。只查一件事时给 read_page 传 focus=关键词，只摘相关段落。"
+            )
         return "\n".join(lines)
 
     def _tool_read_page(self, rel: str, focus: str = "") -> str:
@@ -126,7 +147,9 @@ class ToolBox:
                 return head + excerpt
         return head + text
 
-    def _tool_list_pages(self, type: str | None = None, status: str | None = None) -> str:
+    def _tool_list_pages(
+        self, type: str | None = None, status: str | None = None
+    ) -> str:
         rows = self.pages
         if type:
             rows = [p for p in rows if p.ptype == type]
@@ -149,7 +172,11 @@ def _focus_excerpt(text: str, focus: str, budget: int = 5000) -> str:
         if block.startswith("#"):
             title = block
         titles.append(title)
-    hits = {i for i, b in enumerate(blocks) if b and not b.startswith("#") and any(t in b.lower() for t in terms)}
+    hits = {
+        i
+        for i, b in enumerate(blocks)
+        if b and not b.startswith("#") and any(t in b.lower() for t in terms)
+    }
     want = {j for i in hits for j in range(i, min(len(blocks), i + 2))}
     picked: list[str] = []
     used = 0
@@ -157,7 +184,11 @@ def _focus_excerpt(text: str, focus: str, budget: int = 5000) -> str:
         block = blocks[i]
         if not block:
             continue
-        piece = f"{titles[i]}\n\n{block}" if titles[i] and not block.startswith("#") else block
+        piece = (
+            f"{titles[i]}\n\n{block}"
+            if titles[i] and not block.startswith("#")
+            else block
+        )
         if used + len(piece) <= budget:
             picked.append(piece)
             used += len(piece)

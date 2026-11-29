@@ -1,0 +1,20 @@
+#!/bin/sh
+# 本仓库用 core.hooksPath=scripts/hooks（见 scripts/hooks/pre-push 的说明），
+# pre-commit install 会因此拒绝安装；这个钩子等价于 pre-commit 生成的 pre-commit，
+# 让 .pre-commit-config.yaml 里的检查在每次提交时跑。
+# 装法（本机已做）：本文件 + .pre-commit-config.yaml 就位即可，不需要再 install。
+# 卸载：删掉本文件即可恢复「只跑 pre-push」的旧状态。
+PATH="/d/work/tools/PortableGit/cmd:$PATH"
+export PATH
+
+PY="C:/Users/7uY1xCat919/AppData/Roaming/uv/tools/pre-commit/Scripts/python.exe"
+if [ ! -x "$PY" ]; then
+    echo "pre-commit 的 python 不在 $PY；重装：uv tool install pre-commit" >&2
+    exit 1
+fi
+
+exec "$PY" -m pre_commit hook-impl \
+    --config=.pre-commit-config.yaml \
+    --hook-type=pre-commit \
+    --hook-dir "$(git rev-parse --show-toplevel)/scripts/hooks" \
+    -- "$@"

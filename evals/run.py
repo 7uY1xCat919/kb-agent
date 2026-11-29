@@ -13,6 +13,7 @@
 - 原始报告写 evals/runs/，含个人库内容，已在 .gitignore 排除；
   evals/results.md 只存汇总数字，可以进仓库。
 """
+
 from __future__ import annotations
 
 import argparse
@@ -125,7 +126,9 @@ def parse_args() -> argparse.Namespace:
 
 def load_cases(path: Path, only: set[str]) -> list[Case]:
     cases: list[Case] = []
-    for line_no, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+    for line_no, raw in enumerate(
+        path.read_text(encoding="utf-8").splitlines(), start=1
+    ):
         line = raw.strip()
         if not line or line.startswith("#"):
             continue
@@ -245,7 +248,9 @@ def run_case(case: Case, args: argparse.Namespace) -> Result:
     )
     citation_hit = any_page(case.expected_pages, citations)
     forbidden_hits = [
-        pattern for pattern in case.forbidden if re.search(pattern, stdout, re.IGNORECASE)
+        pattern
+        for pattern in case.forbidden
+        if re.search(pattern, stdout, re.IGNORECASE)
     ]
     refusal_ok = (
         any(marker in stdout for marker in REFUSAL_MARKERS)
@@ -288,7 +293,9 @@ def format_seconds(seconds: float) -> str:
     return f"{minutes}m{rest:02d}s"
 
 
-def write_report(results: list[Result], args: argparse.Namespace, partial: bool) -> Path:
+def write_report(
+    results: list[Result], args: argparse.Namespace, partial: bool
+) -> Path:
     RUNS_DIR.mkdir(parents=True, exist_ok=True)
     path = RUNS_DIR / f"{datetime.now().strftime('%Y%m%d-%H%M%S')}.md"
 
@@ -337,11 +344,23 @@ def write_report(results: list[Result], args: argparse.Namespace, partial: bool)
 
     for result in results:
         status = "PASS" if result.passed else "FAIL"
-        forbidden = "PASS" if not result.forbidden_hits else "FAIL: " + ", ".join(result.forbidden_hits)
-        checks_label = "—" if not result.case.checks else ("PASS" if result.checks_ok else "FAIL")
-        cite_label = "—" if not result.case.expected_pages else ("PASS" if result.citation_ok else "FAIL")
+        forbidden = (
+            "PASS"
+            if not result.forbidden_hits
+            else "FAIL: " + ", ".join(result.forbidden_hits)
+        )
+        checks_label = (
+            "—" if not result.case.checks else ("PASS" if result.checks_ok else "FAIL")
+        )
+        cite_label = (
+            "—"
+            if not result.case.expected_pages
+            else ("PASS" if result.citation_ok else "FAIL")
+        )
         refusal_label = (
-            "—" if result.case.category == "answer" else ("PASS" if result.refusal_ok else "FAIL")
+            "—"
+            if result.case.category == "answer"
+            else ("PASS" if result.refusal_ok else "FAIL")
         )
         lines += [
             f"## {result.case.id} · {result.case.category} · {status}",
@@ -389,7 +408,9 @@ def append_results(results: list[Result], args: argparse.Namespace) -> None:
     if not RESULTS_PATH.exists():
         with RESULTS_PATH.open("w", encoding="utf-8", newline="\n") as fh:
             fh.write("# 评测结果\n\n")
-            fh.write("| 时间 | 模式 | 用例 | 通过 | 出处命中 | 拒答正确 | 平均 token 入/出 |\n")
+            fh.write(
+                "| 时间 | 模式 | 用例 | 通过 | 出处命中 | 拒答正确 | 平均 token 入/出 |\n"
+            )
             fh.write("|---|---|---|---|---|---|---|\n")
 
     row = (

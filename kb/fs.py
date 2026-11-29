@@ -5,6 +5,7 @@
 2. 写盘一律「临时文件 + 原子 rename」，不会出现写一半的残页；
 3. 默认 ``dry_run=True``，真写盘必须显式打开。
 """
+
 from __future__ import annotations
 
 import os

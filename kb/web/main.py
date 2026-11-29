@@ -7,6 +7,7 @@
 
 跑：`kb serve`（或 `uv run --directory . kb serve`），默认 http://127.0.0.1:8000
 """
+
 from __future__ import annotations
 
 import os
@@ -92,7 +93,9 @@ def stats() -> JSONResponse:
     by_type: dict[str, int] = {}
     for p in ps:
         by_type[p.ptype or "未分类"] = by_type.get(p.ptype or "未分类", 0) + 1
-    return JSONResponse({"pages": len(ps), "by_type": by_type, "vault": str(config.VAULT_DIR)})
+    return JSONResponse(
+        {"pages": len(ps), "by_type": by_type, "vault": str(config.VAULT_DIR)}
+    )
 
 
 @app.get("/api/page")
@@ -141,7 +144,10 @@ def ask(body: AskIn) -> JSONResponse:
             "tokens_in": run.usage.prompt_tokens,
             "tokens_out": run.usage.completion_tokens,
             "elapsed_ms": round((time.perf_counter() - started) * 1000),
-            "hits": [{"title": h.page.title, "rel": h.page.rel, "score": round(h.score, 2)} for h in hits],
+            "hits": [
+                {"title": h.page.title, "rel": h.page.rel, "score": round(h.score, 2)}
+                for h in hits
+            ],
         }
     )
 

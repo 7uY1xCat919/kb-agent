@@ -14,6 +14,7 @@
     kb lint --days 7     # 「待验收」超过 7 天就算超期
     kb lint --json       # 给别的程序吃
 """
+
 from __future__ import annotations
 
 import json
@@ -27,8 +28,19 @@ from .fs import Vault
 # ---------------------------------------------------------------- 常量
 
 LEGAL_TYPES = {
-    "项目", "领域", "实体", "概念", "对比", "综述", "问题",
-    "来源", "产出", "决策", "日志", "系统", "账目",
+    "项目",
+    "领域",
+    "实体",
+    "概念",
+    "对比",
+    "综述",
+    "问题",
+    "来源",
+    "产出",
+    "决策",
+    "日志",
+    "系统",
+    "账目",
 }
 LEGAL_STATUS = {"草稿", "待验收", "已验收", "已过期", "休眠", "已完成", "已砍掉"}
 
@@ -184,7 +196,11 @@ def run(vault: Vault | None = None, *, stale_days: int = 14) -> Report:
     for name, sources in sorted(broken.items(), key=lambda kv: -len(kv[1])):
         sample = "、".join(sources[:3]) + ("…" if len(sources) > 3 else "")
         # 只追加的日志里出现已删页，是历史痕迹，不是坏账
-        level = LEVEL_INFO if all(s.startswith(HISTORY_PREFIX) for s in sources) else LEVEL_ERROR
+        level = (
+            LEVEL_INFO
+            if all(s.startswith(HISTORY_PREFIX) for s in sources)
+            else LEVEL_ERROR
+        )
         report.add(
             "broken_link",
             level,
@@ -212,26 +228,40 @@ def run(vault: Vault | None = None, *, stale_days: int = 14) -> Report:
 
         # 1. frontmatter 合法性
         if not page.front:
-            report.add("bad_front", LEVEL_ERROR, page.rel, "没有 frontmatter", "按 规范 §3.1 补 type/status/author")
+            report.add(
+                "bad_front",
+                LEVEL_ERROR,
+                page.rel,
+                "没有 frontmatter",
+                "按 规范 §3.1 补 type/status/author",
+            )
         else:
             if not page.ptype:
                 report.add("bad_front", LEVEL_ERROR, page.rel, "frontmatter 缺 type")
             elif page.ptype not in LEGAL_TYPES:
                 report.add(
-                    "bad_front", LEVEL_ERROR, page.rel,
-                    f"type「{page.ptype}」不在枚举里", "见 规范 §3.1 的十二个取值",
+                    "bad_front",
+                    LEVEL_ERROR,
+                    page.rel,
+                    f"type「{page.ptype}」不在枚举里",
+                    "见 规范 §3.1 的十二个取值",
                 )
             if page.status and page.status not in LEGAL_STATUS:
                 report.add(
-                    "bad_status", LEVEL_WARN, page.rel,
-                    f"status「{page.status}」不在枚举里", "八种状态里挑一个",
+                    "bad_status",
+                    LEVEL_WARN,
+                    page.rel,
+                    f"status「{page.status}」不在枚举里",
+                    "八种状态里挑一个",
                 )
 
         # 2. 同名页（按文件名判断，因为 [[X]] 靠文件名解析）
         dup = dup_names.get(_basename(page.rel))
         if dup and page.rel == dup[0]:
             report.add(
-                "dup_name", LEVEL_WARN, page.rel,
+                "dup_name",
+                LEVEL_WARN,
+                page.rel,
                 f"文件名「{_basename(page.rel)}」在 {len(dup)} 个目录里重复",
                 "[[页名]] 会指到哪一页不确定： " + "、".join(dup),
             )
@@ -241,32 +271,58 @@ def run(vault: Vault | None = None, *, stale_days: int = 14) -> Report:
 
         # 3. 孤儿页
         if inbound.get(page.rel, 0) == 0:
-            report.add("orphan", LEVEL_WARN, page.rel, "没有任何页链接到它", "孤岛页 = 以后不会再被打开")
+            report.add(
+                "orphan",
+                LEVEL_WARN,
+                page.rel,
+                "没有任何页链接到它",
+                "孤岛页 = 以后不会再被打开",
+            )
 
         # 4. 没登记进索引（索引里的链接同样按文件名写）
         in_index = _basename(page.rel) in index_links or page.rel[:-3] in index_links
         if page.rel.startswith(INDEXED_DIRS) and not in_index:
-            report.add("not_in_index", LEVEL_WARN, page.rel, "没登记进 90-系统/索引.md", "等于搜不到、想不起来")
+            report.add(
+                "not_in_index",
+                LEVEL_WARN,
+                page.rel,
+                "没登记进 90-系统/索引.md",
+                "等于搜不到、想不起来",
+            )
 
         # 5. 待验收超期
         if page.status == "待验收":
-            days = _days_since(page.front.get("updated") or page.front.get("created", ""))
+            days = _days_since(
+                page.front.get("updated") or page.front.get("created", "")
+            )
             if days is not None and days >= stale_days:
                 report.add(
-                    "stale_pending", LEVEL_WARN, page.rel,
-                    f"待验收已 {days} 天", "要么点头改成 已验收，要么说明为什么不验收",
+                    "stale_pending",
+                    LEVEL_WARN,
+                    page.rel,
+                    f"待验收已 {days} 天",
+                    "要么点头改成 已验收，要么说明为什么不验收",
                 )
 
         # 6. 正文过薄
         body = page.body.strip()
         if page.ptype != "日志" and len(body) < 120:
-            report.add("thin_page", LEVEL_INFO, page.rel, f"正文只有 {len(body)} 字", "薄页多半是占位，宁可先不建")
+            report.add(
+                "thin_page",
+                LEVEL_INFO,
+                page.rel,
+                f"正文只有 {len(body)} 字",
+                "薄页多半是占位，宁可先不建",
+            )
 
         # 7. 该有出处的没有
         if page.ptype in NEED_SOURCE_TYPES and not page.front.get("sources"):
             report.add(
-                "no_source", LEVEL_WARN, page.rel,
-                f"{page.ptype}页没有 sources", "结论要有来源，否则和编造分不开",
+                "no_source",
+                LEVEL_WARN,
+                page.rel,
+                f"{page.ptype}页没有 sources",
+                "结论要有来源，否则和编造分不开",
             )
 
     return report
@@ -283,7 +339,11 @@ def render(report: Report) -> str:
     if not report.issues:
         lines.append("没有发现问题。")
         return "\n".join(lines)
-    for level, title in ((LEVEL_ERROR, "必须修"), (LEVEL_WARN, "建议修"), (LEVEL_INFO, "参考")):
+    for level, title in (
+        (LEVEL_ERROR, "必须修"),
+        (LEVEL_WARN, "建议修"),
+        (LEVEL_INFO, "参考"),
+    ):
         items = report.by_level(level)
         if not items:
             continue
@@ -291,9 +351,13 @@ def render(report: Report) -> str:
         lines.append(f"— {title}（{len(items)}）—")
         for issue in items:
             lines.append(f"  [{issue.code}] {issue.rel}")
-            lines.append(f"      {issue.message}" + (f" —— {issue.hint}" if issue.hint else ""))
+            lines.append(
+                f"      {issue.message}" + (f" —— {issue.hint}" if issue.hint else "")
+            )
     lines.append("")
-    lines.append("按类型：" + " · ".join(f"{k} {v}" for k, v in report.counts().items()))
+    lines.append(
+        "按类型：" + " · ".join(f"{k} {v}" for k, v in report.counts().items())
+    )
     return "\n".join(lines)
 
 
@@ -305,7 +369,13 @@ def to_json(report: Report) -> str:
             "ok": report.ok,
             "counts": report.counts(),
             "issues": [
-                {"code": i.code, "level": i.level, "rel": i.rel, "message": i.message, "hint": i.hint}
+                {
+                    "code": i.code,
+                    "level": i.level,
+                    "rel": i.rel,
+                    "message": i.message,
+                    "hint": i.hint,
+                }
                 for i in report.issues
             ],
         },
@@ -314,4 +384,13 @@ def to_json(report: Report) -> str:
     )
 
 
-__all__ = ["LEVEL_ERROR", "LEVEL_INFO", "LEVEL_WARN", "Issue", "Report", "render", "run", "to_json"]
+__all__ = [
+    "LEVEL_ERROR",
+    "LEVEL_INFO",
+    "LEVEL_WARN",
+    "Issue",
+    "Report",
+    "render",
+    "run",
+    "to_json",
+]

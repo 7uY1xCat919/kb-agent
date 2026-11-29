@@ -10,6 +10,7 @@
 2. index   —— 往 [[索引]] 的某个分区里插几行
 3. log     —— 往 [[操作日志]] 末尾追加一条
 """
+
 from __future__ import annotations
 
 import json
@@ -148,7 +149,9 @@ def make_plan(llm: LLM, vault: Vault, source_rel: str) -> IngestPlan:
             ptype="来源",
             confidence=str(src.get("confidence") or "中"),
         ),
-        index_entries=[e for e in (data.get("index_entries") or []) if isinstance(e, dict)],
+        index_entries=[
+            e for e in (data.get("index_entries") or []) if isinstance(e, dict)
+        ],
         log_lines=[str(x) for x in (data.get("log_lines") or [])],
     )
     for item in data.get("wiki_pages") or []:
@@ -180,7 +183,9 @@ def prune_plan(plan: IngestPlan, *, min_body: int = 250) -> list[str]:
     kept: list[PlannedPage] = []
     for page in plan.pages:
         if len(page.body.strip()) < min_body:
-            notes.append(f"丢掉太薄的一页：{page.rel}（正文 {len(page.body)} 字符 < {min_body}）")
+            notes.append(
+                f"丢掉太薄的一页：{page.rel}（正文 {len(page.body)} 字符 < {min_body}）"
+            )
             continue
         kept.append(page)
     dropped = {p.title for p in plan.pages if p not in kept}
@@ -264,7 +269,7 @@ def _frontmatter(page: PlannedPage, today: str, source_title: str) -> str:
         lines.append(tag_block)
     if page.ptype != "来源":
         lines.append("sources:")
-        lines.append(f"  - \"[[{source_title}]]\"")
+        lines.append(f'  - "[[{source_title}]]"')
     lines.append("---")
     lines.append("")
     body = page.body
@@ -329,7 +334,9 @@ def apply_plan(
 
     for page, label in targets:
         text = _frontmatter(page, today, plan.source.title)
-        result.lines.append(f"  {label}　{vault.write(page.rel, text, dry_run=dry_run)}")
+        result.lines.append(
+            f"  {label}　{vault.write(page.rel, text, dry_run=dry_run)}"
+        )
         result.written += 1
 
     # 索引
@@ -341,7 +348,9 @@ def apply_plan(
         if section and line:
             index_text = _insert_index(index_text, section, line)
     if index_text != before:
-        result.lines.append(f"  索引　{vault.write(INDEX_REL, index_text, dry_run=dry_run)}")
+        result.lines.append(
+            f"  索引　{vault.write(INDEX_REL, index_text, dry_run=dry_run)}"
+        )
     else:
         result.lines.append("  索引　（没有找到对应分区，跳过）")
 
@@ -349,7 +358,15 @@ def apply_plan(
     log_text = vault.read(LOG_REL).rstrip() + "\n"
     header = f"## [{today}] 入库 | {plan.source.title}"
     bullets = plan.log_lines or ["（模型没给说明）"]
-    block = "\n".join([header, "", f"- 原始资料：`{source_rel}`", *[f"- {b.lstrip('- ')}" for b in bullets], ""])
+    block = "\n".join(
+        [
+            header,
+            "",
+            f"- 原始资料：`{source_rel}`",
+            *[f"- {b.lstrip('- ')}" for b in bullets],
+            "",
+        ]
+    )
     new_log = log_text + "\n" + block
     result.lines.append(f"  日志　{vault.write(LOG_REL, new_log, dry_run=dry_run)}")
     return result

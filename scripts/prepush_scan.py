@@ -7,6 +7,7 @@
     python scripts/prepush_scan.py            # 扫全部被 git 跟踪的文件
     python scripts/prepush_scan.py --staged   # 只扫暂存区的改动
 """
+
 from __future__ import annotations
 
 import argparse
@@ -28,7 +29,17 @@ GIT_CANDIDATES = (
 )
 
 # 这些后缀是二进制，扫文本没有意义
-BINARY_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".pdf", ".zip", ".whl"}
+BINARY_SUFFIXES = {
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".ico",
+    ".pdf",
+    ".zip",
+    ".whl",
+}
 # 超过这个大小的文件跳过，避免把整个 lock 文件读进内存
 MAX_BYTES = 2 * 1024 * 1024
 
@@ -104,7 +115,9 @@ def scan(files: list[str], words: list[str]) -> list[str]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="推送前敏感词扫描")
-    parser.add_argument("--staged", action="store_true", help="只扫暂存区，而不是全部跟踪文件")
+    parser.add_argument(
+        "--staged", action="store_true", help="只扫暂存区，而不是全部跟踪文件"
+    )
     args = parser.parse_args()
 
     words = load_words()

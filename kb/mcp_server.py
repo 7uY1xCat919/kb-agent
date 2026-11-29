@@ -8,6 +8,7 @@ Claude Desktop / Cursor / 任何支持 MCP 的客户端都能不写一行代码�
 
 跑：`kb mcp`（客户端一般会在配置里写 `{"command":"kb","args":["mcp"]}`）
 """
+
 from __future__ import annotations
 
 import json
@@ -29,7 +30,12 @@ TOOLS: list[dict[str, Any]] = [
             "type": "object",
             "properties": {
                 "question": {"type": "string", "description": "要问的问题"},
-                "max_steps": {"type": "integer", "description": "最多走几轮，默认 8", "minimum": 1, "maximum": 16},
+                "max_steps": {
+                    "type": "integer",
+                    "description": "最多走几轮，默认 8",
+                    "minimum": 1,
+                    "maximum": 16,
+                },
             },
             "required": ["question"],
         },
@@ -41,7 +47,12 @@ TOOLS: list[dict[str, Any]] = [
             "type": "object",
             "properties": {
                 "query": {"type": "string"},
-                "k": {"type": "integer", "description": "返回几条，默认 6", "minimum": 1, "maximum": 20},
+                "k": {
+                    "type": "integer",
+                    "description": "返回几条，默认 6",
+                    "minimum": 1,
+                    "maximum": 20,
+                },
             },
             "required": ["query"],
         },
@@ -51,7 +62,12 @@ TOOLS: list[dict[str, Any]] = [
         "description": "体检：只读地找出库里结构上坏了的地方（死链、孤岛、缺出处、待验收超期）。不改任何东西。",
         "inputSchema": {
             "type": "object",
-            "properties": {"stale_days": {"type": "integer", "description": "待验收超过几天算超期，默认 14"}},
+            "properties": {
+                "stale_days": {
+                    "type": "integer",
+                    "description": "待验收超过几天算超期，默认 14",
+                }
+            },
         },
     },
 ]
@@ -77,7 +93,10 @@ def call_tool(name: str, args: dict[str, Any]) -> str:
         hits = search.search(_pages(), query, k=k)
         if not hits:
             return "没有命中。"
-        return "\n".join(f"- {h.page.title}（{h.page.rel}）score={h.score:.2f}\n  {h.snippet}" for h in hits)
+        return "\n".join(
+            f"- {h.page.title}（{h.page.rel}）score={h.score:.2f}\n  {h.snippet}"
+            for h in hits
+        )
 
     if name == "lint_vault":
         report = lint.run(Vault(), stale_days=int(args.get("stale_days", 14)))
@@ -99,11 +118,14 @@ def handle(msg: dict[str, Any]) -> dict[str, Any] | None:
     msg_id = msg.get("id")
 
     if method == "initialize":
-        return _reply(msg_id, {
-            "protocolVersion": PROTOCOL,
-            "capabilities": {"tools": {}},
-            "serverInfo": {"name": "kb-agent", "version": __version__},
-        })
+        return _reply(
+            msg_id,
+            {
+                "protocolVersion": PROTOCOL,
+                "capabilities": {"tools": {}},
+                "serverInfo": {"name": "kb-agent", "version": __version__},
+            },
+        )
 
     if method in ("notifications/initialized", "initialized"):
         return None  # 通知没有 id，不回
@@ -125,7 +147,9 @@ def handle(msg: dict[str, Any]) -> dict[str, Any] | None:
         # 工具内部出错也要回一条，别让客户端干等：协议层不能崩
         except Exception as exc:  # noqa: BLE001
             return _error(msg_id, -32603, f"{type(exc).__name__}: {exc}")
-        return _reply(msg_id, {"content": [{"type": "text", "text": text}], "isError": False})
+        return _reply(
+            msg_id, {"content": [{"type": "text", "text": text}], "isError": False}
+        )
 
     if msg_id is None:
         return None  # 未知通知，静默丢掉
@@ -134,7 +158,11 @@ def handle(msg: dict[str, Any]) -> dict[str, Any] | None:
 
 def main() -> None:
     # 日志一定走 stderr：stdout 是协议通道，混进一个字客户端就解析失败
-    print(f"kb-agent mcp · vault={config.VAULT_DIR} · protocol={PROTOCOL}", file=sys.stderr, flush=True)
+    print(
+        f"kb-agent mcp · vault={config.VAULT_DIR} · protocol={PROTOCOL}",
+        file=sys.stderr,
+        flush=True,
+    )
     for line in sys.stdin:
         line = line.strip()
         if not line:
@@ -142,7 +170,12 @@ def main() -> None:
         try:
             msg = json.loads(line)
         except json.JSONDecodeError as exc:
-            print(json.dumps(_error(None, -32700, f"JSON 解析失败：{exc}"), ensure_ascii=False), flush=True)
+            print(
+                json.dumps(
+                    _error(None, -32700, f"JSON 解析失败：{exc}"), ensure_ascii=False
+                ),
+                flush=True,
+            )
             continue
         out = handle(msg)
         if out is not None:

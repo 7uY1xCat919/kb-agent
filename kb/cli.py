@@ -3,6 +3,7 @@
 第 2 晚起 `ask` 默认走 agent（多轮工具调用）；加 `--no-tools` 退回单轮检索版，
 方便对比两种做法的差异——第 4 晚的 eval 就拿这个当对照。
 """
+
 from __future__ import annotations
 
 import typer
@@ -72,7 +73,9 @@ def _ask_simple(question: str, k: int, show_context: bool) -> None:
         return
     context = _build_context(hits)
     if show_context:
-        console.print(Panel(context or "（空）", title="检索到的材料", border_style="dim"))
+        console.print(
+            Panel(context or "（空）", title="检索到的材料", border_style="dim")
+        )
     llm = LLM()
     messages = [
         {"role": "system", "content": SIMPLE_PROMPT},
@@ -96,7 +99,9 @@ def ask(
     k: int = typer.Option(config.TOP_K, "--k", "-k", help="单轮版的检索条数"),
     steps: int = typer.Option(config.MAX_STEPS, "--steps", help="agent 最多走几轮"),
     trace: bool = typer.Option(False, "--trace", help="打印每一步调了什么工具"),
-    show_context: bool = typer.Option(False, "--context", help="单轮版：把材料也打出来"),
+    show_context: bool = typer.Option(
+        False, "--context", help="单轮版：把材料也打出来"
+    ),
 ) -> None:
     """基于库回答问题，答案必须带出处。"""
     try:
@@ -169,7 +174,9 @@ def ingest_cmd(
         console.print("[yellow]修剪：[/yellow]")
         for item in notes:
             console.print(f"  [yellow]·[/yellow] {item}")
-        console.print(Panel(preview(plan, vault), title="修剪后的计划", border_style="cyan"))
+        console.print(
+            Panel(preview(plan, vault), title="修剪后的计划", border_style="cyan")
+        )
 
     issues = validate(plan, vault)
     if issues:
@@ -177,15 +184,33 @@ def ingest_cmd(
         for item in issues:
             console.print(f"  [red]×[/red] {item}")
         raise typer.Exit(code=1)
-    console.print("[green]本地校验通过[/green]（路径合法 / 不碰只读区 / 不覆盖人写的页）")
+    console.print(
+        "[green]本地校验通过[/green]（路径合法 / 不碰只读区 / 不覆盖人写的页）"
+    )
 
     if show_plan:
-        console.print(Panel(plan.source.body, title=f"来源页正文：{plan.source.title}", border_style="dim"))
+        console.print(
+            Panel(
+                plan.source.body,
+                title=f"来源页正文：{plan.source.title}",
+                border_style="dim",
+            )
+        )
         for page in plan.pages:
-            console.print(Panel(page.body, title=f"{page.ptype}：{page.title}", border_style="dim"))
+            console.print(
+                Panel(
+                    page.body, title=f"{page.ptype}：{page.title}", border_style="dim"
+                )
+            )
 
     result = apply_plan(plan, vault, source, dry_run=not apply)
-    console.print(Panel("\n".join(result.lines), title="落盘", border_style="green" if apply else "yellow"))
+    console.print(
+        Panel(
+            "\n".join(result.lines),
+            title="落盘",
+            border_style="green" if apply else "yellow",
+        )
+    )
     if not apply:
         console.print("[yellow]dry-run：什么都没写。确认无误后加 --apply。[/yellow]")
     console.print(
@@ -198,7 +223,9 @@ def lint_cmd(
     days: int = typer.Option(14, "--days", help="「待验收」超过几天算超期"),
     as_json: bool = typer.Option(False, "--json", help="输出 JSON，给别的程序吃"),
     only_errors: bool = typer.Option(False, "--errors", help="只看必须修的"),
-    cross: bool = typer.Option(False, "--cross", help="额外跑跨页矛盾检测（要调模型、花 token）"),
+    cross: bool = typer.Option(
+        False, "--cross", help="额外跑跨页矛盾检测（要调模型、花 token）"
+    ),
     cross_batches: int = typer.Option(12, "--cross-batches", help="跨页检测最多跑几批"),
 ) -> None:
     """体检：只读地找出结构上已经坏了的地方（不修任何东西）。"""
@@ -246,7 +273,9 @@ def stats() -> None:
 
 @app.command("serve")
 def serve(
-    host: str = typer.Option("127.0.0.1", "--host", help="监听地址；只想自己看就留默认"),
+    host: str = typer.Option(
+        "127.0.0.1", "--host", help="监听地址；只想自己看就留默认"
+    ),
     port: int = typer.Option(8000, "--port", "-p", help="端口"),
     reload: bool = typer.Option(False, "--reload", help="改代码自动重启（开发用）"),
 ) -> None:
@@ -258,7 +287,9 @@ def serve(
         raise typer.Exit(code=1) from exc
 
     console.print(f"[dim]http://{host}:{port}[/dim]")
-    uvicorn.run("kb.web.main:app", host=host, port=port, reload=reload, log_level="warning")
+    uvicorn.run(
+        "kb.web.main:app", host=host, port=port, reload=reload, log_level="warning"
+    )
 
 
 @app.command("mcp")

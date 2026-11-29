@@ -2,6 +2,7 @@
 
 所有魔法数字集中在这里，改行为不用翻代码。
 """
+
 from __future__ import annotations
 
 import os

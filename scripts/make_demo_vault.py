@@ -3,6 +3,7 @@
 这个库是**假人**的笔记（小周，后端工程师），刻意做得「像真的」：
 有已验收的、有待验收的、有一页没有 type（lint 会报出来的那种）。
 """
+
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent

@@ -10,6 +10,7 @@
     tags / type 命中 × 2
     正文命中次数     × 1，按页长归一
 """
+
 from __future__ import annotations
 
 import re
@@ -140,6 +141,8 @@ def search(pages: list[Page], query: str, k: int = 6) -> list[Hit]:
         score = (title_hits * 3.0 + tag_hits * 2.0 + body_hits * 1.0) / length_norm
         if score <= 0:
             continue
-        scored.append(Hit(page=page, score=round(score, 2), snippet=_snippet(page.body, terms)))
+        scored.append(
+            Hit(page=page, score=round(score, 2), snippet=_snippet(page.body, terms))
+        )
     scored.sort(key=lambda h: h.score, reverse=True)
     return scored[:k]

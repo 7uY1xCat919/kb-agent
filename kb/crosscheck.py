@@ -11,6 +11,7 @@
 
 静态规则做不到，因为数值和结论散落在自然语言里。
 """
+
 from __future__ import annotations
 
 import re
@@ -103,7 +104,9 @@ def _digest(page: search.Page, *, limit: int = 1500) -> str:
     return f"### {page.rel}（{page.ptype or '无类型'}）\n" + "\n".join(kept)
 
 
-def _batches(pages: list[search.Page], size: int = MAX_PAGES_PER_BATCH) -> list[list[search.Page]]:
+def _batches(
+    pages: list[search.Page], size: int = MAX_PAGES_PER_BATCH
+) -> list[list[search.Page]]:
     """按第一个 tag 排序后顺序切块。
 
     早先按 tag 分桶再切，结果是「每个桶只有一页」——一页一桶就会被当成无效批次跳过，
@@ -156,7 +159,8 @@ def run(
                     rel=a,
                     message=f"和 {b} 说法不一致：A「{claim_a}」 / B「{claim_b}」"
                     + (f" —— {why}" if why else ""),
-                    hint=fix or "同一件事只能有一个说法；旧说法要改成「上次说 X，实际是 Y」",
+                    hint=fix
+                    or "同一件事只能有一个说法；旧说法要改成「上次说 X，实际是 Y」",
                 )
             )
 

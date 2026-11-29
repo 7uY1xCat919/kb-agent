@@ -3,6 +3,7 @@
 不引 openai SDK 的原因：要自己控制重试、超时、token 记账，SDK 封得太多；
 而且这层只用一个 POST，没必要为它多一个依赖。
 """
+
 from __future__ import annotations
 
 import json
@@ -111,7 +112,9 @@ class LLM:
 
     def chat_json(self, messages: list[dict], *, max_tokens: int = 2000) -> dict:
         """要一段 JSON 回来的场景（ingest 的计划）。解析失败直接抛，不猜。"""
-        reply = self.chat(messages, temperature=0.1, max_tokens=max_tokens, json_mode=True)
+        reply = self.chat(
+            messages, temperature=0.1, max_tokens=max_tokens, json_mode=True
+        )
         text = reply.content.strip()
         if text.startswith("```"):
             text = text.strip("`")

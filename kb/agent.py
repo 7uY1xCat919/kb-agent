@@ -7,6 +7,7 @@
 - `max_steps` 卡死轮数，防止模型自我循环烧钱；
 - 工具全是只读的，写盘要等 ingest 那步单独接。
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -41,7 +42,9 @@ class AgentRun:
 
 
 class Agent:
-    def __init__(self, toolbox: ToolBox, llm: LLM | None = None, max_steps: int | None = None) -> None:
+    def __init__(
+        self, toolbox: ToolBox, llm: LLM | None = None, max_steps: int | None = None
+    ) -> None:
         self.toolbox = toolbox
         self.llm = llm or LLM()
         self.max_steps = max_steps or config.MAX_STEPS
@@ -66,7 +69,9 @@ class Agent:
             usage.add(reply.usage)
 
             if not reply.tool_calls:
-                return AgentRun(answer=reply.content, steps=steps, usage=usage, tool_log=tool_log)
+                return AgentRun(
+                    answer=reply.content, steps=steps, usage=usage, tool_log=tool_log
+                )
 
             # 把模型的「我要调工具」原样记回对话，否则下一轮它会不知道自己说过什么
             messages.append(
@@ -103,4 +108,10 @@ class Agent:
         )
         final = self.llm.chat(messages, temperature=0.1, max_tokens=1200)
         usage.add(final.usage)
-        return AgentRun(answer=final.content, steps=steps, usage=usage, tool_log=tool_log, truncated=True)
+        return AgentRun(
+            answer=final.content,
+            steps=steps,
+            usage=usage,
+            tool_log=tool_log,
+            truncated=True,
+        )
