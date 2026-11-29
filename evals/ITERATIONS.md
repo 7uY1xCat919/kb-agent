@@ -144,3 +144,13 @@
 - 保留的两个改动：cycle 5 `kb/tools.py`（长页按 focus 摘段，hint + 可选参数）；cycle 7 `kb/agent.py`（一次只发一条搜索、query 合并、k=8）。SHA256：agent.py `BFE5ACDD…`、tools.py `DCBE4583…`。
 - 重要教训：单次全量的均值波动就有 ±4%（单条用例 ±40%），「目标用例降 10%、均 token 不涨 10%」的门槛贴着噪声。以后接受判定建议**跑 2 次全量取均值**，别用单次数字下结论（cycle 7 的 -7% 里有一部分是抽签）。
 - 状态：无临时探针文件；快照共 10 个在 `evals/.snapshots/`；`results.md` 有全部全量记录。6 轮用完，按 objective 停。
+
+### 2026-11-29 · 静态审查（ponytail 清单 + TDD + 五轴评审）
+
+- 范围：`kb/` 与 `scripts/` 全量阅读，只删死代码/重复实现，不改行为；本机 `.venv` 没有 pytest，测试用 stdlib unittest（不新增依赖）。
+- 清单落地：删 9 处（`ToolOutcome`、`Reply.raw_message`、`INDEX_SECTIONS`、`ingest.validate` 空转分支、`crosscheck` 重复 sort、`/api/refresh` + `refresh()`、`mcp_smoke` 的 `read(0)` 假断言、`lint.__all__`、`scripts/make_demo_gif.py`）；合并 2 处（`_strip_fence` → `kb/llm.py:strip_fence`，`SECTION_ALIASES` 只留两条真别名）；文案 1 处（`lint.py:230` 空 frontmatter）。
+- TDD：先写 `tests/test_fs.py`、`test_mcp_server.py`、`test_lint.py`、`test_ingest.py`（29 条），RED 抓到 2 个真 bug——`kb/fs.py` 用字符串前缀判断库根，兄弟目录 `vault-evil` 能骗过校验（可读库外文件）；`kb/mcp_server.handle()` 对非对象消息直接 `.get` 崩溃（stdin 里一行 `[]` 就打死 server）。修复：`Path.is_relative_to()`；`handle()` 非 dict 返回 `-32600`。
+- 证据：`python -m unittest discover -s tests` → 33 条 OK；变异测试把两处修复反转 → 4 errors（测试真能抓回归）；pre-commit 全过；`kb lint demo-vault` → pages 9 / links 8 / counts `{orphan:1, not_in_index:1}`；Web 路由只剩 `/api/ask`、`/api/page`、`/api/ping`、`/api/stats`。
+- 五轴评审：无 Critical；Required 1 条——`mcp_smoke` 通过文案还写着「stdout 未混入非 JSON 内容」，但对应检查已删（已改文案）；Optional 2 条——`strip_fence` 对无换行的单行围栏仍留开头 ```（现行调用不触发）、删 `/api/refresh` 属公开接口移除（README/USAGE 无引用，可接受）；Nit——`lint.__all__` 删除后 `from kb.lint import *` 会多暴露（无调用方）。
+- 提交：`b04e786`（4 个测试文件 + 2 个修复）、`813565f`（删改）、`c8d1f7d`（`strip_fence` 单测 + 冒烟文案）；未 push。
+- 结论：接受（行为等价 + 2 个安全修复）。下一步候选：给 `scripts/mcp_smoke.py` 补一个真正可验证的「stdout 只有 JSON」检查；`kb/web/main.py` 的 `_pages` 全局缓存没有失效手段（现在只能重启）。
