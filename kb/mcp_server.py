@@ -114,6 +114,9 @@ def _error(msg_id: Any, code: int, message: str) -> dict[str, Any]:
 
 
 def handle(msg: dict[str, Any]) -> dict[str, Any] | None:
+    # 协议层不能因为一条坏消息就崩：stdin 上任何一行都可能不是对象
+    if not isinstance(msg, dict):
+        return _error(None, -32600, "消息必须是 JSON-RPC 对象")
     method = msg.get("method")
     msg_id = msg.get("id")
 

@@ -26,7 +26,7 @@ class Vault:
     def _abs(self, rel: str) -> Path:
         rel = rel.replace("\\", "/").lstrip("/")
         path = (self.root / rel).resolve()
-        if not str(path).startswith(str(self.root)):
+        if not path.is_relative_to(self.root):
             raise ValueError(f"路径越出库根：{rel}")
         return path
 
