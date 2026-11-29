@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Ctext x='16' y='22' font-size='13' font-family='monospace' fill='white' text-anchor='middle'%3Ekb%3C/text%3E%3C/svg%3E">
 <style>
   :root{
-    --paper:#f6f5f2; --card:#ffffff; --ink:#15171c; --muted:#6f7683;
+    --paper:#f6f5f2; --card:#ffffff; --ink:#15171c; --muted:#5f6673;
     --line:#e7e3db; --accent:#4f46e5; --accent-soft:#eef0ff;
     --ok:#0f7a5a; --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
   }
@@ -55,7 +55,7 @@
     flex:1;border:0;outline:none;background:transparent;color:var(--ink);
     font-size:16px;padding:12px 0;
   }
-  .ask input::placeholder{color:#a3a8b1}
+  .ask input::placeholder{color:#767d8a}
   .ask button{
     border:0;border-radius:11px;padding:0 22px;font-size:15px;font-weight:650;
     background:linear-gradient(135deg,#4f46e5,#6d5ef6);color:#fff;cursor:pointer;
@@ -65,7 +65,7 @@
   .ask button:disabled{opacity:.5;cursor:default;transform:none}
 
   /* 示例卡 */
-  .hint{margin:26px 0 0;color:#8b9099;font-size:12.5px;letter-spacing:.3px}
+  .hint{margin:26px 0 0;color:var(--muted);font-size:12.5px;letter-spacing:.3px}
   .examples{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:22px}
   .ex{
     text-align:left;background:#ffffffaa;border:1px solid var(--line);border-radius:13px;
@@ -118,7 +118,7 @@
   .src:hover{background:#f7f6fc}
   .src .t{font-weight:550}
   .src .r{color:var(--muted);font:12px/1.5 var(--mono);word-break:break-all}
-  .src .s{color:#9aa0aa;font:12px var(--mono);white-space:nowrap}
+  .src .s{color:var(--muted);font:12px var(--mono);white-space:nowrap}
   .src .go{color:var(--accent);font-size:12.5px;white-space:nowrap}
 
   /* 原文 */
@@ -130,6 +130,13 @@
   .close:hover{color:var(--ink);border-color:#d8d3f6}
   .page-body{white-space:pre-wrap;word-break:break-word;font-size:14.5px;color:#2b2f36;
     max-height:460px;overflow:auto;border-top:1px solid var(--line);padding-top:16px;margin-top:14px}
+
+  /* 键盘可见焦点 + 触摸目标下限 + 减少动态 */
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .mini,.close{min-height:40px;padding:9px 14px}
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none !important;transition:none !important}
+  }
 
   .err{margin-top:18px;color:#b45309;font-size:13.5px}
   footer{margin-top:44px;color:var(--muted);font-size:12.5px;line-height:1.9}
@@ -222,6 +229,7 @@ const EXAMPLES = [
 ];
 
 const $ = (id) => document.getElementById(id);
+const REDUCE_MOTION = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 $("examples").innerHTML = EXAMPLES.map(([t, tag]) =>
   `<button class="ex">${esc(t)}<span>${esc(tag)}</span></button>`).join("");
@@ -281,7 +289,7 @@ async function openPage({ rel, title }) {
   } catch (e) {
     $("pageBody").textContent = "打不开：" + e.message;
   }
-  $("pageCard").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  $("pageCard").scrollIntoView({ behavior: REDUCE_MOTION ? "auto" : "smooth", block: "nearest" });
 }
 
 $("pageClose").addEventListener("click", () => { $("pageCard").hidden = true; });
