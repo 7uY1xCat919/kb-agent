@@ -144,7 +144,11 @@
     padding:12px 14px;overflow:auto;font:12.5px/1.6 var(--mono)}
   .page-body code{background:#f1efe9;border-radius:4px;padding:1px 4px;font:12.5px var(--mono)}
   .page-body pre code{background:none;padding:0}
-  .page-body ul{margin:6px 0 10px;padding-left:22px}
+  .page-body ul,.page-body ol{margin:6px 0 10px;padding-left:22px}
+  .page-body .tbl-wrap{overflow-x:auto;margin:12px 0}
+  .page-body table{border-collapse:collapse;width:100%;font-size:13.5px;line-height:1.65}
+  .page-body th,.page-body td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+  .page-body th{background:#f6f4ef;font-weight:600;white-space:nowrap}
   .page-body .fm{color:var(--muted);font:12px/1.6 var(--mono);margin-bottom:10px}
 
   /* 键盘可见焦点 + 触摸目标下限 + 减少动态 */
@@ -299,6 +303,23 @@ function mdHtml(text) {
       const buf = [];
       while (i < lines.length && lines[i].startsWith(">")) buf.push(lines[i++].replace(/^>\s?/, ""));
       html += `<blockquote>${buf.map(inline).join("<br>")}</blockquote>`;
+      continue;
+    }
+    if (line.startsWith("|") && i + 1 < lines.length && lines[i + 1].startsWith("|")
+        && /^[\s|:-]+$/.test(lines[i + 1]) && lines[i + 1].includes("---")) {
+      const cut = (l) => l.replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
+      const head = cut(line);
+      i += 2;
+      const rows = [];
+      while (i < lines.length && lines[i].startsWith("|")) rows.push(cut(lines[i++]));
+      html += `<div class="tbl-wrap"><table><thead><tr>${head.map((h) => `<th>${inline(h)}</th>`).join("")}</tr></thead>`
+        + `<tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${inline(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+      continue;
+    }
+    if (/^\d+\.\s+/.test(line)) {
+      const buf = [];
+      while (i < lines.length && /^\d+\.\s+/.test(lines[i])) buf.push(lines[i++].replace(/^\d+\.\s+/, ""));
+      html += `<ol>${buf.map((b) => `<li>${inline(b)}</li>`).join("")}</ol>`;
       continue;
     }
     if (/^[-*]\s+/.test(line)) {
