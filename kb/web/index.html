@@ -221,6 +221,7 @@
         <div class="r" id="pageRel"></div>
       </div>
       <div style="display:flex;gap:8px">
+        <button class="close" id="pageBack" hidden title="回到上一页">← 返回</button>
         <button class="close" id="pageRaw" title="在正文和 Markdown 源码之间切换">查看源码</button>
         <button class="close" id="pageCopy" title="复制这页的正文">复制全文</button>
         <button class="close" id="pageClose">收起</button>
@@ -363,7 +364,14 @@ function row({ title, rel, score, read }) {
   return el;
 }
 
-async function openPage({ rel, title }) {
+let pageStack = [];
+
+async function openPage({ rel, title }, mode = "new") {
+  const curRel = $("pageRel").dataset.rel;
+  if (mode === "push" && curRel) pageStack.push({ rel: curRel, title: $("pageTitle").textContent });
+  else if (mode === "new") pageStack = [];
+  else if (mode === "restore") pageStack.pop();
+  $("pageBack").hidden = pageStack.length === 0;
   const qs = rel ? `rel=${encodeURIComponent(rel)}` : `title=${encodeURIComponent(title || "")}`;
   $("pageCard").hidden = false;
   $("pageTitle").textContent = title || rel || "";
@@ -375,6 +383,7 @@ async function openPage({ rel, title }) {
     if (d.error) throw new Error(d.error);
     $("pageTitle").textContent = d.title;
     $("pageRel").textContent = d.rel;
+    $("pageRel").dataset.rel = d.rel;
     const body = d.body || "";
     $("pageBody").dataset.copy = body;
     $("pageBody").innerHTML = body ? mdHtml(body) : "（这页没有正文）";
@@ -394,7 +403,15 @@ $("pageRaw").addEventListener("click", () => {
   else body.innerHTML = mdHtml(body.dataset.copy || "");
   $("pageRaw").textContent = raw ? "看正文" : "查看源码";
 });
-$("pageClose").addEventListener("click", () => { $("pageCard").hidden = true; });
+$("pageBody").addEventListener("click", (e) => {
+  const c = e.target.closest(".citation");
+  if (c) openPage({ title: c.dataset.title }, "push");
+});
+$("pageBack").addEventListener("click", () => {
+  const prev = pageStack[pageStack.length - 1];
+  if (prev) openPage(prev, "restore");
+});
+$("pageClose").addEventListener("click", () => { $("pageCard").hidden = true; pageStack = []; });
 $("pageCopy").addEventListener("click", async () => {
   const txt = $("pageBody").dataset.copy || "";
   if (!txt) return;
