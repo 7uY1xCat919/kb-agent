@@ -132,8 +132,20 @@
   .close{border:1px solid var(--line);background:#fff;border-radius:9px;padding:6px 12px;
     font-size:13px;cursor:pointer;color:var(--muted)}
   .close:hover{color:var(--ink);border-color:#d8d3f6}
-  .page-body{white-space:pre-wrap;word-break:break-word;font-size:14.5px;color:#2b2f36;
+  .page-body{word-break:break-word;font-size:14.5px;line-height:1.85;color:#2b2f36;
     max-height:460px;overflow:auto;border-top:1px solid var(--line);padding-top:16px;margin-top:14px}
+  .page-body.raw{white-space:pre-wrap}
+  .page-body h3{font-size:17px;margin:20px 0 8px;line-height:1.5}
+  .page-body h4{font-size:15.5px;margin:16px 0 6px}
+  .page-body p{margin:0 0 10px}
+  .page-body blockquote{margin:10px 0;padding:8px 14px;border-left:3px solid #d8d3f6;
+    background:#faf9ff;border-radius:0 8px 8px 0;color:#4a4f59}
+  .page-body pre{background:#f7f6f2;border:1px solid var(--line);border-radius:10px;
+    padding:12px 14px;overflow:auto;font:12.5px/1.6 var(--mono)}
+  .page-body code{background:#f1efe9;border-radius:4px;padding:1px 4px;font:12.5px var(--mono)}
+  .page-body pre code{background:none;padding:0}
+  .page-body ul{margin:6px 0 10px;padding-left:22px}
+  .page-body .fm{color:var(--muted);font:12px/1.6 var(--mono);margin-bottom:10px}
 
   /* 键盘可见焦点 + 触摸目标下限 + 减少动态 */
   :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -205,6 +217,7 @@
         <div class="r" id="pageRel"></div>
       </div>
       <div style="display:flex;gap:8px">
+        <button class="close" id="pageRaw" title="切换到 Markdown 源码">源码</button>
         <button class="close" id="pageCopy" title="复制这页的正文">复制全文</button>
         <button class="close" id="pageClose">收起</button>
       </div>
@@ -247,6 +260,60 @@ function esc(s) {
 }
 
 // [[页名]] → 可点的出处；**粗体** → <b>。别的原样保留。
+// 把 Markdown 原文渲染成可读的 HTML（只覆盖库里实际用到的子集）
+function mdHtml(text) {
+  const lines = text.split("\n");
+  let html = "", i = 0;
+  // frontmatter：压成一行元信息
+  if (lines[0] === "---") {
+    const end = lines.indexOf("---", 1);
+    if (end > 0) {
+      const meta = lines.slice(1, end).filter((l) => /^(title|type|status|author|updated):/.test(l));
+      if (meta.length) html += `<div class="fm">${esc(meta.join(" · "))}</div>`;
+      i = end + 1;
+    }
+  }
+  const inline = (t) => esc(t)
+    .replace(/\[\[([^\]]+)\]\]/g, '<button class="citation" data-title="$1">$1</button>')
+    .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
+    .replace(/`([^`]+)`/g, "<code>$1</code>");
+  while (i < lines.length) {
+    const line = lines[i];
+    if (line.startsWith("```")) {
+      const lang = line.slice(3).trim();
+      const buf = [];
+      i++;
+      while (i < lines.length && !lines[i].startsWith("```")) buf.push(lines[i++]);
+      i++;
+      html += `<pre${lang ? ` data-lang="${esc(lang)}"` : ""}><code>${esc(buf.join("\n"))}</code></pre>`;
+      continue;
+    }
+    let m = line.match(/^(#{1,6})\s+(.*)$/);
+    if (m) {
+      const lvl = Math.min(6, m[1].length + 1);
+      html += `<h${lvl}>${inline(m[2])}</h${lvl}>`;
+      i++;
+      continue;
+    }
+    if (line.startsWith(">")) {
+      const buf = [];
+      while (i < lines.length && lines[i].startsWith(">")) buf.push(lines[i++].replace(/^>\s?/, ""));
+      html += `<blockquote>${buf.map(inline).join("<br>")}</blockquote>`;
+      continue;
+    }
+    if (/^[-*]\s+/.test(line)) {
+      const buf = [];
+      while (i < lines.length && /^[-*]\s+/.test(lines[i])) buf.push(lines[i++].replace(/^[-*]\s+/, ""));
+      html += `<ul>${buf.map((b) => `<li>${inline(b)}</li>`).join("")}</ul>`;
+      continue;
+    }
+    if (line.trim() === "") { i++; continue; }
+    html += `<p>${inline(line)}</p>`;
+    i++;
+  }
+  return html;
+}
+
 function render(text) {
   return esc(text)
     .replace(/\[\[([^\]]+)\]\]/g, '<button class="citation" data-title="$1">$1</button>')
@@ -287,14 +354,25 @@ async function openPage({ rel, title }) {
     if (d.error) throw new Error(d.error);
     $("pageTitle").textContent = d.title;
     $("pageRel").textContent = d.rel;
-    $("pageBody").textContent = d.body || "（这页没有正文）";
-    $("pageBody").dataset.copy = d.body || "";
+    const body = d.body || "";
+    $("pageBody").dataset.copy = body;
+    $("pageBody").innerHTML = body ? mdHtml(body) : "（这页没有正文）";
+    $("pageBody").classList.remove("raw");
+    $("pageRaw").textContent = "源码";
+    if (!body) $("pageBody").textContent = "（这页没有正文）";
   } catch (e) {
     $("pageBody").textContent = "打不开：" + e.message;
   }
   $("pageCard").scrollIntoView({ behavior: REDUCE_MOTION ? "auto" : "smooth", block: "nearest" });
 }
 
+$("pageRaw").addEventListener("click", () => {
+  const body = $("pageBody");
+  const raw = body.classList.toggle("raw");
+  if (raw) body.textContent = body.dataset.copy || "";
+  else body.innerHTML = mdHtml(body.dataset.copy || "");
+  $("pageRaw").textContent = raw ? "正文" : "源码";
+});
 $("pageClose").addEventListener("click", () => { $("pageCard").hidden = true; });
 $("pageCopy").addEventListener("click", async () => {
   const txt = $("pageBody").dataset.copy || "";
