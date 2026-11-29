@@ -221,7 +221,7 @@
         <div class="r" id="pageRel"></div>
       </div>
       <div style="display:flex;gap:8px">
-        <button class="close" id="pageRaw" title="切换到 Markdown 源码">源码</button>
+        <button class="close" id="pageRaw" title="在正文和 Markdown 源码之间切换">查看源码</button>
         <button class="close" id="pageCopy" title="复制这页的正文">复制全文</button>
         <button class="close" id="pageClose">收起</button>
       </div>
@@ -379,7 +379,7 @@ async function openPage({ rel, title }) {
     $("pageBody").dataset.copy = body;
     $("pageBody").innerHTML = body ? mdHtml(body) : "（这页没有正文）";
     $("pageBody").classList.remove("raw");
-    $("pageRaw").textContent = "源码";
+    $("pageRaw").textContent = "查看源码";
     if (!body) $("pageBody").textContent = "（这页没有正文）";
   } catch (e) {
     $("pageBody").textContent = "打不开：" + e.message;
@@ -392,7 +392,7 @@ $("pageRaw").addEventListener("click", () => {
   const raw = body.classList.toggle("raw");
   if (raw) body.textContent = body.dataset.copy || "";
   else body.innerHTML = mdHtml(body.dataset.copy || "");
-  $("pageRaw").textContent = raw ? "正文" : "源码";
+  $("pageRaw").textContent = raw ? "看正文" : "查看源码";
 });
 $("pageClose").addEventListener("click", () => { $("pageCard").hidden = true; });
 $("pageCopy").addEventListener("click", async () => {
