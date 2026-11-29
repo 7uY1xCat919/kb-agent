@@ -55,13 +55,33 @@ if IDLE_SEC > 0:
     threading.Thread(target=_idle_watchdog, daemon=True).start()
 
 _pages: list[search.Page] | None = None
+_vault_sig: tuple[int, int] = (-1, -1)
+
+
+def _vault_signature() -> tuple[int, int]:
+    """(页数, 最新 mtime_ns)：库里增删改页面后，这个值会变。"""
+    vault = Vault()
+    rels = vault.iter_pages()
+    newest = 0
+    for rel in rels:
+        try:
+            newest = max(newest, (vault.root / rel).stat().st_mtime_ns)
+        except OSError:
+            continue
+    return len(rels), newest
 
 
 def pages() -> list[search.Page]:
-    """整个进程共一份页面索引（库才几十页，全量读进内存最省事）。"""
-    global _pages
-    if _pages is None:
+    """整个进程共一份页面索引（库才几十页，全量读进内存最省事）。
+
+    每次请求先比一下库的「页数 + 最新 mtime」，变了就重读——
+    否则用户改完页面刷新还是旧内容，只能重启服务。
+    """
+    global _pages, _vault_sig
+    sig = _vault_signature()
+    if _pages is None or sig != _vault_sig:
         _pages = search.load_pages(Vault())
+        _vault_sig = sig
     return _pages
 
 
