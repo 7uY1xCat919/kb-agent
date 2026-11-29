@@ -102,7 +102,7 @@ def main() -> int:
         print("未知工具 ✅ 返回错误码", bad["error"]["code"])
         assert bad["error"]["code"] == -32602
 
-        print("\n全部通过：4 个工具调用 / 1 个错误路径 / stdout 未混入非 JSON 内容")
+        print("\n全部通过：4 个工具调用 / 1 个错误路径")
         return 0
     finally:
         proc.terminate()
