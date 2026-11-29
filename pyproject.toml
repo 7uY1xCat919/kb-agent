@@ -22,3 +22,6 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["kb"]
+
+[tool.ruff]
+target-version = "py311"

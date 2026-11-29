@@ -17,7 +17,7 @@ import re
 from dataclasses import dataclass, field
 from datetime import date
 
-from . import config, search
+from . import search
 from .fs import Vault
 from .llm import LLM, LLMError
 

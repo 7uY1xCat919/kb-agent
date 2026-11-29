@@ -19,7 +19,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date
 
 from . import search
 from .fs import Vault
@@ -244,9 +244,9 @@ def run(vault: Vault | None = None, *, stale_days: int = 14) -> Report:
             report.add("orphan", LEVEL_WARN, page.rel, "没有任何页链接到它", "孤岛页 = 以后不会再被打开")
 
         # 4. 没登记进索引（索引里的链接同样按文件名写）
-        if page.rel.startswith(INDEXED_DIRS):
-            if _basename(page.rel) not in index_links and page.rel[:-3] not in index_links:
-                report.add("not_in_index", LEVEL_WARN, page.rel, "没登记进 90-系统/索引.md", "等于搜不到、想不起来")
+        in_index = _basename(page.rel) in index_links or page.rel[:-3] in index_links
+        if page.rel.startswith(INDEXED_DIRS) and not in_index:
+            report.add("not_in_index", LEVEL_WARN, page.rel, "没登记进 90-系统/索引.md", "等于搜不到、想不起来")
 
         # 5. 待验收超期
         if page.status == "待验收":
@@ -275,8 +275,10 @@ def run(vault: Vault | None = None, *, stale_days: int = 14) -> Report:
 def render(report: Report) -> str:
     """给人看的纯文本报告（CLI 自己负责上色）。"""
     lines = [
-        f"体检完成：{report.pages} 页 · {report.links} 条链接 · "
-        f"{len(report.by_level(LEVEL_ERROR))} 个必须修 · {len(report.by_level(LEVEL_WARN))} 个建议修",
+        (
+            f"体检完成：{report.pages} 页 · {report.links} 条链接 · "
+            f"{len(report.by_level(LEVEL_ERROR))} 个必须修 · {len(report.by_level(LEVEL_WARN))} 个建议修"
+        ),
     ]
     if not report.issues:
         lines.append("没有发现问题。")
@@ -312,4 +314,4 @@ def to_json(report: Report) -> str:
     )
 
 
-__all__ = ["Issue", "Report", "run", "render", "to_json", "LEVEL_ERROR", "LEVEL_WARN", "LEVEL_INFO"]
+__all__ = ["LEVEL_ERROR", "LEVEL_INFO", "LEVEL_WARN", "Issue", "Report", "render", "run", "to_json"]

@@ -122,7 +122,8 @@ def handle(msg: dict[str, Any]) -> dict[str, Any] | None:
             text = call_tool(name, args)
         except KeyError:
             return _error(msg_id, -32602, f"没有这个工具：{name}")
-        except Exception as exc:  # 工具内部出错也要回一条，别让客户端干等
+        # 工具内部出错也要回一条，别让客户端干等：协议层不能崩
+        except Exception as exc:  # noqa: BLE001
             return _error(msg_id, -32603, f"{type(exc).__name__}: {exc}")
         return _reply(msg_id, {"content": [{"type": "text", "text": text}], "isError": False})
 

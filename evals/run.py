@@ -173,7 +173,7 @@ def norm_page(text: str) -> str:
     text = text.strip().replace("\\", "/")
     text = text.split("|", 1)[0]
     text = re.sub(r"\s+", "", text)
-    return text[:-3] if text.endswith(".md") else text
+    return text.removesuffix(".md")
 
 
 def parse_tokens(text: str) -> tuple[int, int]:
@@ -215,6 +215,7 @@ def run_case(case: Case, args: argparse.Namespace) -> Result:
         proc = subprocess.run(
             cmd,
             cwd=PROJECT_ROOT,
+            check=False,
             env=env,
             capture_output=True,
             text=True,
@@ -431,7 +432,7 @@ def main() -> int:
         append_results(results, args)
 
     passed = sum(1 for r in results if r.passed)
-    print("")
+    print()
     print(f"通过 {passed}/{len(results)} · 报告 {report}")
     failed = [r.case.id for r in results if not r.passed]
     if failed:

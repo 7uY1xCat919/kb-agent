@@ -61,6 +61,7 @@ def tracked_files() -> list[str]:
     result = subprocess.run(
         [_git(), "ls-files"],
         cwd=ROOT,
+        check=False,
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -73,6 +74,7 @@ def staged_files() -> list[str]:
     result = subprocess.run(
         [_git(), "diff", "--cached", "--name-only", "--diff-filter=ACMR"],
         cwd=ROOT,
+        check=False,
         capture_output=True,
         text=True,
         encoding="utf-8",
