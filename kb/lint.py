@@ -232,7 +232,7 @@ def run(vault: Vault | None = None, *, stale_days: int = 14) -> Report:
                 "bad_front",
                 LEVEL_ERROR,
                 page.rel,
-                "没有 frontmatter",
+                "没有 frontmatter（或为空）",
                 "按 规范 §3.1 补 type/status/author",
             )
         else:
@@ -382,15 +382,3 @@ def to_json(report: Report) -> str:
         ensure_ascii=False,
         indent=2,
     )
-
-
-__all__ = [
-    "LEVEL_ERROR",
-    "LEVEL_INFO",
-    "LEVEL_WARN",
-    "Issue",
-    "Report",
-    "render",
-    "run",
-    "to_json",
-]

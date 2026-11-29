@@ -126,7 +126,6 @@ def run(
     """跑一遍跨页矛盾检测。批次超过 max_batches 就截断，并在结果里说明。"""
     pages = [p for p in search.load_pages(vault) if p.ptype in (types or CROSS_TYPES)]
     pages = [p for p in pages if len(p.body.strip()) >= 200]  # 太薄的页没有可比的事实
-    pages.sort(key=lambda p: p.rel)
 
     result = CrossResult()
     if len(pages) < 2:

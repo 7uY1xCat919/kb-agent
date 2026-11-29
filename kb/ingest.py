@@ -20,25 +20,17 @@ from datetime import date
 
 from . import search
 from .fs import Vault
-from .llm import LLM, LLMError
+from .llm import LLM, LLMError, strip_fence
 
 INDEX_REL = "90-系统/索引.md"
 LOG_REL = "90-系统/操作日志.md"
 ALLOWED_PREFIXES = ("30-知识/", "40-产出/")
 FORBIDDEN_PREFIXES = ("10-原始资料/", "90-系统/", "50-日志/", "00-收件箱/")
 
-# 索引里的分区名（和 90-系统/索引.md 里的标题对不上时按别名找）
-INDEX_SECTIONS = ["实体", "概念", "对比", "综述", "开放问题", "来源摘要", "产出"]
+# 索引里的分区名有别名（其余分区名原样用）
 SECTION_ALIASES = {
     "来源": "来源摘要",
-    "来源摘要": "来源摘要",
     "问题": "开放问题",
-    "开放问题": "开放问题",
-    "产出": "产出",
-    "实体": "实体",
-    "概念": "概念",
-    "对比": "对比",
-    "综述": "综述",
 }
 
 PLANNER_PROMPT = """你在维护一个个人知识库（Obsidian + markdown）。现在要把一份原始资料"入库"。
@@ -110,14 +102,6 @@ def _existing_brief(pages: list[search.Page], limit: int = 200) -> str:
     return "\n".join(rows[:limit])
 
 
-def _strip_fence(text: str) -> str:
-    text = text.strip()
-    if text.startswith("```"):
-        text = text.split("\n", 1)[1] if "\n" in text else text
-        text = text.rsplit("```", 1)[0]
-    return text
-
-
 def make_plan(llm: LLM, vault: Vault, source_rel: str) -> IngestPlan:
     raw = vault.read(source_rel)
     pages = search.load_pages(vault)
@@ -136,7 +120,7 @@ def make_plan(llm: LLM, vault: Vault, source_rel: str) -> IngestPlan:
         json_mode=True,
     )
     try:
-        data = json.loads(_strip_fence(reply.content))
+        data = json.loads(strip_fence(reply.content))
     except json.JSONDecodeError as exc:
         raise LLMError(f"入库计划不是合法 JSON：{reply.content[:300]}") from exc
 
@@ -233,8 +217,6 @@ def validate(plan: IngestPlan, vault: Vault) -> list[str]:
             issues.append(f"正文为空：{rel}")
         if vault.is_readonly(rel):
             issues.append(f"只读区：{rel}")
-        if "[[索引]]" in page.body and page.ptype != "来源":
-            pass  # 允许引用，不拦
 
         # 不覆盖人写的页
         try:

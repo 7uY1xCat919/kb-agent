@@ -11,19 +11,12 @@ from __future__ import annotations
 
 import json
 import re
-from dataclasses import dataclass
 
 from . import config, search
 from .fs import Vault
 
 MAX_TOOL_CHARS = 12000  # 单个工具返回值上限；v0 的页大多 <7k 字，4000 会把关键段落截掉（q10 badcase）
 EXCERPT_MIN = 6000  # 超过这么多字的页，才值得用 focus 摘段
-
-
-@dataclass
-class ToolOutcome:
-    name: str
-    content: str
 
 
 SCHEMAS: list[dict] = [

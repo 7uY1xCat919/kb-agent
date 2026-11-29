@@ -36,7 +36,15 @@ class Reply:
     content: str
     tool_calls: list[dict] = field(default_factory=list)
     usage: Usage = field(default_factory=Usage)
-    raw_message: dict = field(default_factory=dict)
+
+
+def strip_fence(text: str) -> str:
+    """去掉模型偶尔包的 ```json 围栏，返回纯 JSON 文本。"""
+    text = text.strip()
+    if text.startswith("```"):
+        text = text.split("\n", 1)[1] if "\n" in text else text
+        text = text.rsplit("```", 1)[0]
+    return text.strip()
 
 
 class LLMError(RuntimeError):
@@ -107,7 +115,6 @@ class LLM:
             content=message.get("content") or "",
             tool_calls=message.get("tool_calls") or [],
             usage=usage,
-            raw_message=message,
         )
 
     def chat_json(self, messages: list[dict], *, max_tokens: int = 2000) -> dict:
@@ -115,10 +122,7 @@ class LLM:
         reply = self.chat(
             messages, temperature=0.1, max_tokens=max_tokens, json_mode=True
         )
-        text = reply.content.strip()
-        if text.startswith("```"):
-            text = text.strip("`")
-            text = text.split("\n", 1)[1] if "\n" in text else text
+        text = strip_fence(reply.content)
         try:
             return json.loads(text)
         except json.JSONDecodeError as exc:

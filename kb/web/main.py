@@ -65,12 +65,6 @@ def pages() -> list[search.Page]:
     return _pages
 
 
-def refresh() -> int:
-    global _pages
-    _pages = None
-    return len(pages())
-
-
 class AskIn(BaseModel):
     question: str
     steps: int = config.MAX_STEPS
@@ -150,8 +144,3 @@ def ask(body: AskIn) -> JSONResponse:
             ],
         }
     )
-
-
-@app.post("/api/refresh")
-def api_refresh() -> JSONResponse:
-    return JSONResponse({"pages": refresh()})
