@@ -120,6 +120,10 @@
   .src .r{color:var(--muted);font:12px/1.5 var(--mono);word-break:break-all}
   .src .s{color:var(--muted);font:12px var(--mono);white-space:nowrap}
   .src .go{color:var(--accent);font-size:12.5px;white-space:nowrap}
+  .ev-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 10px}
+  .ev-head .sec-title{margin:0}
+  .ev-count{color:var(--muted);font:12px var(--mono)}
+  .chip{font:11.5px/1 var(--mono);color:var(--ok);background:#eaf6f0;border:1px solid #cfe9dd;border-radius:99px;padding:3px 7px;white-space:nowrap}
 
   /* 原文 */
   .page-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:8px}
@@ -190,10 +194,8 @@
   </section>
 
   <section class="card" id="sourcesCard" hidden>
-    <p class="sec-title">读了这几页</p>
-    <div id="readList"></div>
-    <p class="sec-title" style="margin-top:22px">检索命中</p>
-    <div id="hitList"></div>
+    <div class="ev-head"><p class="sec-title">证据</p><span class="ev-count" id="evCount"></span></div>
+    <div id="evList"></div>
   </section>
 
   <section class="card" id="pageCard" hidden>
@@ -261,11 +263,12 @@ function readPages(calls) {
   return out;
 }
 
-function row(title, rel, score) {
+function row({ title, rel, score, read }) {
   const el = document.createElement("div");
   el.className = "src";
   el.innerHTML = `<div><div class="t">${esc(title)}</div><div class="r">${esc(rel)}</div></div>
-                  <div style="display:flex;gap:12px;align-items:center">
+                  <div style="display:flex;gap:10px;align-items:center">
+                    ${read ? '<span class="chip">读了</span>' : ""}
                     ${score != null ? `<span class="s">${score}</span>` : ""}
                     <span class="go">看原文 →</span></div>`;
   el.addEventListener("click", () => openPage({ rel }));
@@ -366,17 +369,25 @@ async function ask() {
     ].map((s) => `<span class="badge">${esc(s)}</span>`).join("");
 
     const read = readPages(d.tool_calls);
-    const readList = $("readList");
-    readList.innerHTML = "";
-    if (read.length) {
-      for (const rel of read) readList.appendChild(row(rel.split("/").pop().replace(/\.md$/, ""), rel));
-    } else {
-      readList.innerHTML = `<div class="src" style="cursor:default"><span class="r">这轮没读页，直接用了检索结果</span></div>`;
+    const rows = read.map((rel) => ({
+      rel,
+      title: rel.split("/").pop().replace(/\.md$/, ""),
+      read: true,
+      score: null,
+    }));
+    for (const h of d.hits) {
+      const same = rows.find((r) => r.rel === h.rel);
+      if (same) same.score = h.score;
+      else rows.push({ rel: h.rel, title: h.title, read: false, score: h.score });
     }
-
-    const hitList = $("hitList");
-    hitList.innerHTML = "";
-    for (const h of d.hits) hitList.appendChild(row(h.title, h.rel, h.score));
+    const evList = $("evList");
+    evList.innerHTML = "";
+    if (rows.length) {
+      for (const r of rows) evList.appendChild(row(r));
+    } else {
+      evList.innerHTML = `<div class="src" style="cursor:default"><span class="r">这轮没读页，直接用了检索结果</span></div>`;
+    }
+    $("evCount").textContent = `读了 ${read.length} 页 · 命中 ${d.hits.length} 条`;
 
     $("sourcesCard").hidden = false;
     $("answerCard").hidden = false;
