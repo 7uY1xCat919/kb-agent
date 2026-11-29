@@ -43,16 +43,16 @@ def main() -> int:
         assert names == ["ask_vault", "search_vault", "lint_vault"], names
 
         found = send(proc, {"jsonrpc": "2.0", "id": 3, "method": "tools/call",
-                            "params": {"name": "search_vault", "arguments": {"query": "换城市", "k": 2}}})
+                            "params": {"name": "search_vault", "arguments": {"query": "个人网站", "k": 2}}})
         text = found["result"]["content"][0]["text"]
         print("search_vault ✅ 头一行：", text.splitlines()[0][:80])
-        assert "换城市计划" in text, text
+        assert "个人网站计划" in text, text
 
         asked = send(proc, {"jsonrpc": "2.0", "id": 4, "method": "tools/call",
-                            "params": {"name": "ask_vault", "arguments": {"question": "换城市计划里定了哪几个时间点？"}}})
+                            "params": {"name": "ask_vault", "arguments": {"question": "个人网站计划里定了哪几个时间点？"}}})
         answer = asked["result"]["content"][0]["text"]
         print("ask_vault ✅ 长度", len(answer), "· 带出处：", "[[" in answer)
-        assert "2027" in answer, answer
+        assert "2027" in answer or "2026-12" in answer, answer
 
         bad = send(proc, {"jsonrpc": "2.0", "id": 5, "method": "tools/call",
                           "params": {"name": "no_such_tool", "arguments": {}}})
