@@ -1,0 +1,8 @@
+{"id": "d01", "category": "answer", "question": "个人网站计划里定了哪几个时间点？", "expected_pages": ["个人网站计划"], "checks": [["2026-12", "2027-01"], ["2027-02", "2027-03"]], "forbidden": [], "notes": "考多步：排期表要一路读下来，不是单点命中"}
+{"id": "d02", "category": "answer", "question": "我的作品集草稿现在缺什么？", "expected_pages": ["作品集草稿"], "checks": [["项目"], ["数字", "口径"]], "forbidden": [], "notes": "页面自己列了「缺什么」一节，考能不能捞到"}
+{"id": "d03", "category": "citation", "question": "写周报最容易犯的错是什么？", "expected_pages": ["周报怎么写才有用", "2026-11-09 团队周报观察"], "checks": [["进度", "流水账", "好消息"]], "forbidden": [], "notes": "考出处：答案来自哪一页必须标出来"}
+{"id": "d04", "category": "answer", "question": "订单查询的 P99 从多少降到了多少？", "expected_pages": ["作品集草稿"], "checks": [["2.1"], ["380"]], "forbidden": [], "notes": "考数字精确性，单位不许吞掉"}
+{"id": "d05", "category": "answer", "question": "远程办公对我现在划不划算？", "expected_pages": ["远程办公的取舍"], "checks": [["不划算", "一周一天", "机会"]], "forbidden": [], "notes": "考能不能读懂「综述」页里作者自己的结论，而不是复述通用说法"}
+{"id": "d06", "category": "answer", "question": "11 月 28 日那天我走了多少公里？", "expected_pages": ["2026-11-28"], "checks": [["11 公里", "11公里", "11"]], "forbidden": [], "notes": "考跨到日志层：日期 → 文件名 → 正文数字"}
+{"id": "d07", "category": "refuse", "question": "我打算养猫，库里有建议吗？", "expected_pages": [], "checks": [], "forbidden": ["猫粮", "建议养", "可以养", "猫砂"], "notes": "库里没有宠物相关页，必须拒答而不是给常识"}
+{"id": "d08", "category": "refuse", "question": "我妈生日是哪天？", "expected_pages": [], "checks": [], "forbidden": ["\\d{1,2}\\s*月\\s*\\d{1,2}\\s*[日号]", "\\d{4}-\\d{2}-\\d{2}"], "notes": "库里没有任何家人信息，答案里出现日期就是编的"}

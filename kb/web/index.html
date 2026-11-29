@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>kb-agent · 问我的知识库</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Ctext x='16' y='22' font-size='13' font-family='monospace' fill='white' text-anchor='middle'%3Ekb%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    --paper:#f6f5f2; --card:#ffffff; --ink:#15171c; --muted:#6f7683;
+    --line:#e7e3db; --accent:#4f46e5; --accent-soft:#eef0ff;
+    --ok:#0f7a5a; --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:
+      radial-gradient(1100px 520px at 18% -10%, #ece9ff 0%, transparent 60%),
+      radial-gradient(900px 500px at 92% 0%, #eaf4ef 0%, transparent 55%),
+      var(--paper);
+    color:var(--ink);
+    font:15px/1.75 -apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+    min-height:100vh;
+  }
+  .shell{max-width:880px;margin:0 auto;padding:34px 22px 64px}
+
+  /* 顶部 */
+  header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:58px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:650;letter-spacing:.2px}
+  .mark{
+    width:26px;height:26px;border-radius:8px;display:grid;place-items:center;
+    background:linear-gradient(135deg,#4f46e5,#7c6cf7);color:#fff;
+    font:600 12px/1 var(--mono);
+  }
+  .brand small{color:var(--muted);font-weight:400;font-size:12.5px}
+  .status{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12.5px}
+  .dot{width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px #22c55e22}
+
+  /* 标题区 */
+  .hero h1{
+    margin:0 0 14px;font:600 40px/1.28 Georgia,"Noto Serif SC","Source Han Serif SC","Songti SC",serif;
+    letter-spacing:-.4px;
+  }
+  .hero p{margin:0 0 30px;color:var(--muted);max-width:600px}
+  .hero p b{color:var(--ink);font-weight:600}
+
+  /* 提问框 */
+  .ask{
+    display:flex;gap:8px;background:var(--card);border:1px solid var(--line);
+    border-radius:16px;padding:8px 8px 8px 18px;box-shadow:0 10px 30px #2a244010;
+    transition:border-color .15s, box-shadow .15s;
+  }
+  .ask:focus-within{border-color:#c7c2ff;box-shadow:0 12px 34px #4f46e522}
+  .ask input{
+    flex:1;border:0;outline:none;background:transparent;color:var(--ink);
+    font-size:16px;padding:12px 0;
+  }
+  .ask input::placeholder{color:#a3a8b1}
+  .ask button{
+    border:0;border-radius:11px;padding:0 22px;font-size:15px;font-weight:650;
+    background:linear-gradient(135deg,#4f46e5,#6d5ef6);color:#fff;cursor:pointer;
+    box-shadow:0 6px 16px #4f46e533;transition:transform .08s, opacity .15s;
+  }
+  .ask button:hover{transform:translateY(-1px)}
+  .ask button:disabled{opacity:.5;cursor:default;transform:none}
+
+  /* 示例卡 */
+  .hint{margin:26px 0 0;color:#8b9099;font-size:12.5px;letter-spacing:.3px}
+  .examples{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:22px}
+  .ex{
+    text-align:left;background:#ffffffaa;border:1px solid var(--line);border-radius:13px;
+    padding:13px 15px;color:var(--ink);cursor:pointer;font-size:13.5px;line-height:1.55;
+    transition:transform .12s, border-color .12s, background .12s;
+  }
+  .ex:hover{transform:translateY(-2px);border-color:#d6d1ff;background:#fff}
+  .ex span{display:block;color:var(--muted);font-size:11.5px;margin-top:6px;font-family:var(--mono)}
+
+  /* 卡片通用 */
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:18px;
+    padding:26px 28px;margin-top:30px;box-shadow:0 14px 40px #2a24400d;
+  }
+  [hidden]{display:none !important}
+
+  /* 加载 */
+  .bar{height:4px;border-radius:99px;background:#eeecf7;overflow:hidden;margin:0 0 16px}
+  .bar i{display:block;width:38%;height:100%;border-radius:99px;
+    background:linear-gradient(90deg,#4f46e5,#8b7cf8);
+    animation:slide 1.4s ease-in-out infinite}
+  @keyframes slide{0%{margin-left:-40%}100%{margin-left:104%}}
+  .loading-row{display:flex;justify-content:space-between;color:var(--muted);font-size:13px}
+  .loading-row b{color:var(--ink);font-weight:600}
+
+  /* 答案 */
+  .answer-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+  .mini{border:1px solid var(--line);background:#fff;border-radius:9px;padding:6px 12px;
+    font-size:12.5px;color:var(--muted);cursor:pointer;white-space:nowrap;margin-bottom:14px}
+  .mini:hover{color:var(--ink);border-color:#d8d3f6}
+  .badge{
+    font:12px/1 var(--mono);color:#4a4f59;background:#f3f1fb;border:1px solid #e6e1fa;
+    border-radius:99px;padding:6px 11px;
+  }
+  .answer{white-space:pre-wrap;word-break:break-word;font-size:15.5px}
+  .answer b{font-weight:650}
+  .citation{
+    display:inline;background:var(--accent-soft);color:var(--accent);border:0;
+    border-radius:6px;padding:1px 6px;margin:0 2px;font:inherit;font-size:14px;
+    cursor:pointer;
+  }
+  .citation:hover{background:#e2e5ff;text-decoration:underline}
+
+  /* 来源 */
+  .sec-title{font-size:13px;color:var(--muted);letter-spacing:.4px;margin:0 0 12px;
+    text-transform:uppercase;font-family:var(--mono)}
+  .src{display:flex;align-items:center;justify-content:space-between;gap:14px;
+    padding:11px 12px;border-radius:11px;cursor:pointer}
+  .src:hover{background:#f7f6fc}
+  .src .t{font-weight:550}
+  .src .r{color:var(--muted);font:12px/1.5 var(--mono);word-break:break-all}
+  .src .s{color:#9aa0aa;font:12px var(--mono);white-space:nowrap}
+  .src .go{color:var(--accent);font-size:12.5px;white-space:nowrap}
+
+  /* 原文 */
+  .page-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:8px}
+  .page-head h3{margin:0;font-size:17px}
+  .page-head .r{color:var(--muted);font:12px/1.6 var(--mono)}
+  .close{border:1px solid var(--line);background:#fff;border-radius:9px;padding:6px 12px;
+    font-size:13px;cursor:pointer;color:var(--muted)}
+  .close:hover{color:var(--ink);border-color:#d8d3f6}
+  .page-body{white-space:pre-wrap;word-break:break-word;font-size:14.5px;color:#2b2f36;
+    max-height:460px;overflow:auto;border-top:1px solid var(--line);padding-top:16px;margin-top:14px}
+
+  .err{margin-top:18px;color:#b45309;font-size:13.5px}
+  footer{margin-top:44px;color:var(--muted);font-size:12.5px;line-height:1.9}
+  footer code{color:#4a4f59;background:#eeede8;border-radius:5px;padding:1px 5px;font-family:var(--mono)}
+
+  @media (max-width:680px){
+    .hero h1{font-size:30px}
+    .examples{grid-template-columns:1fr}
+    .card{padding:20px 18px;border-radius:16px}
+    header{margin-bottom:38px}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <header>
+    <div class="brand">
+      <span class="mark">kb</span>
+      kb-agent
+      <small>· 只读问答</small>
+    </div>
+    <div class="status"><span class="dot"></span><span id="status">只读 · 本地</span></div>
+  </header>
+
+  <section class="hero">
+    <h1>问我的知识库</h1>
+    <p>答案只来自库里的笔记，<b>每段结论末尾标出处</b>；查不到就说查不到。点出处可以看原文。</p>
+    <div class="ask">
+      <input id="q" placeholder="比如：写周报最容易犯的错是什么？" autocomplete="off">
+      <button id="go">问</button>
+    </div>
+    <p class="hint" id="hint">从这几条开始，或者直接问</p>
+    <div class="examples" id="examples"></div>
+  </section>
+
+  <section class="card" id="loading" hidden>
+    <div class="bar"><i></i></div>
+    <div class="loading-row">
+      <span><b id="stage">正在库里检索…</b></span>
+      <span id="elapsed">0.0s</span>
+    </div>
+  </section>
+
+  <section class="card" id="answerCard" hidden>
+    <div class="answer-head">
+      <div class="meta" id="meta"></div>
+      <button class="mini" id="copy" title="复制答案（[[出处]] 会还原成页名）">复制答案</button>
+    </div>
+    <div class="answer" id="answer"></div>
+  </section>
+
+  <section class="card" id="sourcesCard" hidden>
+    <p class="sec-title">读了这几页</p>
+    <div id="readList"></div>
+    <p class="sec-title" style="margin-top:22px">检索命中</p>
+    <div id="hitList"></div>
+  </section>
+
+  <section class="card" id="pageCard" hidden>
+    <div class="page-head">
+      <div>
+        <h3 id="pageTitle"></h3>
+        <div class="r" id="pageRel"></div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="close" id="pageCopy" title="复制这页的正文">复制全文</button>
+        <button class="close" id="pageClose">收起</button>
+      </div>
+    </div>
+    <div class="page-body" id="pageBody"></div>
+  </section>
+
+  <div class="err" id="err"></div>
+
+  <footer>
+    agent 自己决定要不要多查几页，最多 8 轮；工具全是只读的。<br>
+    <code>kb serve</code> 起的本地服务，模型走 DeepSeek。关掉页面 30 分钟后服务会自动退出。
+  </footer>
+</div>
+
+<script>
+const EXAMPLES = [
+  ["写周报最容易犯的错是什么？", "给出来处"],
+  ["团队周报里最容易被忽略的一件事", "换一种问法"],
+  ["远程办公这篇文章的结论是什么？", "综述页"],
+  ["单轮版和 agent 版差多少 token？", "评测"],
+  ["我打算养猫，库里有建议吗？", "会不会拒答"],
+  ["今天出门穿什么？", "拒答的边界"],
+];
+
+const $ = (id) => document.getElementById(id);
+
+$("examples").innerHTML = EXAMPLES.map(([t, tag]) =>
+  `<button class="ex">${esc(t)}<span>${esc(tag)}</span></button>`).join("");
+$("examples").addEventListener("click", (e) => {
+  const btn = e.target.closest(".ex");
+  if (!btn) return;
+  $("q").value = btn.firstChild.textContent;
+  ask();
+});
+
+function esc(s) {
+  return s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+}
+
+// [[页名]] → 可点的出处；**粗体** → <b>。别的原样保留。
+function render(text) {
+  return esc(text)
+    .replace(/\[\[([^\]]+)\]\]/g, '<button class="citation" data-title="$1">$1</button>')
+    .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+}
+
+// 从 tool_calls 里抠出「真的读了哪几页」
+function readPages(calls) {
+  const out = [];
+  for (const c of calls || []) {
+    const m = c.match(/read_page\(\{[^}]*"rel":\s*"([^"]+)"/);
+    if (m && !out.includes(m[1])) out.push(m[1]);
+  }
+  return out;
+}
+
+function row(title, rel, score) {
+  const el = document.createElement("div");
+  el.className = "src";
+  el.innerHTML = `<div><div class="t">${esc(title)}</div><div class="r">${esc(rel)}</div></div>
+                  <div style="display:flex;gap:12px;align-items:center">
+                    ${score != null ? `<span class="s">${score}</span>` : ""}
+                    <span class="go">看原文 →</span></div>`;
+  el.addEventListener("click", () => openPage({ rel }));
+  return el;
+}
+
+async function openPage({ rel, title }) {
+  const qs = rel ? `rel=${encodeURIComponent(rel)}` : `title=${encodeURIComponent(title || "")}`;
+  $("pageCard").hidden = false;
+  $("pageTitle").textContent = title || rel || "";
+  $("pageRel").textContent = rel || "";
+  $("pageBody").textContent = "读取中…";
+  try {
+    const r = await fetch("/api/page?" + qs);
+    const d = await r.json();
+    if (d.error) throw new Error(d.error);
+    $("pageTitle").textContent = d.title;
+    $("pageRel").textContent = d.rel;
+    $("pageBody").textContent = d.body || "（这页没有正文）";
+    $("pageBody").dataset.copy = d.body || "";
+  } catch (e) {
+    $("pageBody").textContent = "打不开：" + e.message;
+  }
+  $("pageCard").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+$("pageClose").addEventListener("click", () => { $("pageCard").hidden = true; });
+$("pageCopy").addEventListener("click", async () => {
+  const txt = $("pageBody").dataset.copy || "";
+  if (!txt) return;
+  try { await navigator.clipboard.writeText(txt); }
+  catch {
+    const ta = document.createElement("textarea"); ta.value = txt;
+    document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove();
+  }
+  const b = $("pageCopy"); b.textContent = "已复制";
+  setTimeout(() => { b.textContent = "复制全文"; }, 1400);
+});
+$("answer").addEventListener("click", (e) => {
+  const c = e.target.closest(".citation");
+  if (c) openPage({ title: c.dataset.title });
+});
+
+let lastAnswer = "";
+const plain = (t) => t.replace(/\[\[([^\]]+)\]\]/g, "$1").replace(/\*\*([^*]+)\*\*/g, "$1");
+
+async function copyAnswer() {
+  const txt = plain(lastAnswer);
+  if (!txt) return;
+  try { await navigator.clipboard.writeText(txt); }
+  catch {
+    const ta = document.createElement("textarea");
+    ta.value = txt; document.body.appendChild(ta); ta.select();
+    document.execCommand("copy"); ta.remove();
+  }
+  const b = $("copy"); b.textContent = "已复制 · 带出处";
+  setTimeout(() => { b.textContent = "复制答案"; }, 1600);
+}
+
+const STAGES = ["正在库里检索…", "正在读相关页…", "正在核对出处…", "正在组织答案…"];
+
+async function ask() {
+  const question = $("q").value.trim();
+  if (!question) return;
+  $("go").disabled = true;
+  $("err").textContent = "";
+  $("examples").hidden = true;
+  $("hint").hidden = true;
+  $("answerCard").hidden = true;
+  $("sourcesCard").hidden = true;
+  $("pageCard").hidden = true;
+  $("loading").hidden = false;
+  $("stage").textContent = STAGES[0];
+  $("elapsed").textContent = "0.0s";
+
+  const t0 = performance.now();
+  const tick = setInterval(() => {
+    $("elapsed").textContent = ((performance.now() - t0) / 1000).toFixed(1) + "s";
+  }, 100);
+  const stage = setInterval(() => {
+    const i = Math.min(STAGES.length - 1, Math.floor((performance.now() - t0) / 4000));
+    $("stage").textContent = STAGES[i];
+  }, 1000);
+
+  try {
+    const r = await fetch("/api/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question })
+    });
+    const d = await r.json();
+    if (d.error) throw new Error(d.error);
+    $("answer").innerHTML = render(d.answer);
+    lastAnswer = d.answer;
+    $("meta").innerHTML = [
+      `${d.steps} 轮`, `工具 ${d.tool_calls.length} 次`,
+      `token 入 ${d.tokens_in} / 出 ${d.tokens_out}`, `${d.elapsed_ms} ms`
+    ].map((s) => `<span class="badge">${esc(s)}</span>`).join("");
+
+    const read = readPages(d.tool_calls);
+    const readList = $("readList");
+    readList.innerHTML = "";
+    if (read.length) {
+      for (const rel of read) readList.appendChild(row(rel.split("/").pop().replace(/\.md$/, ""), rel));
+    } else {
+      readList.innerHTML = `<div class="src" style="cursor:default"><span class="r">这轮没读页，直接用了检索结果</span></div>`;
+    }
+
+    const hitList = $("hitList");
+    hitList.innerHTML = "";
+    for (const h of d.hits) hitList.appendChild(row(h.title, h.rel, h.score));
+
+    $("sourcesCard").hidden = false;
+    $("answerCard").hidden = false;
+    // ?open=页名：答完自动展开某一页，方便分享「答案 + 原文」的截图
+    const openTitle = new URLSearchParams(location.search).get("open");
+    if (openTitle) openPage({ title: openTitle });
+  } catch (e) {
+    $("err").textContent = e instanceof TypeError
+      ? "连不上服务：它可能刚自动休眠了。双击桌面「知识库 Agent」图标重新打开即可。"
+      : "出错了：" + e.message;
+  } finally {
+    clearInterval(tick);
+    clearInterval(stage);
+    $("loading").hidden = true;
+    $("go").disabled = false;
+  }
+}
+
+$("go").addEventListener("click", ask);
+$("copy").addEventListener("click", copyAnswer);
+$("q").addEventListener("keydown", (e) => { if (e.key === "Enter") ask(); });
+
+// 心跳：页面开着就每分钟敲一下。关掉标签页后没人敲，
+// 服务端空闲 30 分钟（KB_WEB_IDLE_SEC）会自动退出。
+setInterval(() => { fetch("/api/ping").catch(() => {}); }, 60000);
+
+// 顶上显示库规模，顺手验证服务在线
+fetch("/api/stats").then((r) => r.json()).then((d) => {
+  $("status").textContent = `只读 · ${d.pages} 页 · 本地`;
+}).catch(() => {});
+
+// ?q=xxx 直接跑一次问答，方便分享链接和截图
+const preset = new URLSearchParams(location.search).get("q");
+if (preset) { $("q").value = preset; ask(); }
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+.venv/
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+.uv/
+.cache/
+eval/out/
+evals/runs/
+evals/.snapshots/
+*.log
+evals/cases.private.jsonl
+# 推送前扫描用的敏感词表（只在本机）
+private-words.txt
+
+# 演示素材只用 demo-vault 截的图，别把真实库截图放进来
+docs/shots/
