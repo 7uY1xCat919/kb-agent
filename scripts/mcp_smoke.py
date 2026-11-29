@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -15,7 +16,16 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def send(proc: subprocess.Popen, msg: dict) -> dict:
-    proc.stdin.write(json.dumps(msg, ensure_ascii=False) + "\n")
+    return send_raw(proc, json.dumps(msg, ensure_ascii=False))
+
+
+def send_raw(proc: subprocess.Popen, text: str) -> dict:
+    """发一行原始文本，并把下一行回复按 JSON 解析。
+
+    stdout 是协议通道：回复行如果不是 JSON，这里会直接炸——
+    这就是「stdout 只有 JSON」那条断言。
+    """
+    proc.stdin.write(text + "\n")
     proc.stdin.flush()
     line = proc.stdout.readline()
     if not line:
@@ -25,9 +35,12 @@ def send(proc: subprocess.Popen, msg: dict) -> dict:
 
 def main() -> int:
     cmd = [sys.executable, "-m", "kb.mcp_server"]
+    # 固定用 demo-vault，结果可复现，也不碰用户真实库
+    env = dict(os.environ, KB_VAULT=str(ROOT / "demo-vault"))
     proc = subprocess.Popen(
         cmd,
         cwd=ROOT,
+        env=env,
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
@@ -102,7 +115,12 @@ def main() -> int:
         print("未知工具 ✅ 返回错误码", bad["error"]["code"])
         assert bad["error"]["code"] == -32602
 
-        print("\n全部通过：4 个工具调用 / 1 个错误路径")
+        # 非 JSON 的一行：server 不能崩，且回复必须仍是 JSON（-32700）
+        garbage = send_raw(proc, "这不是 JSON")
+        print("坏行 ✅ 返回错误码", garbage["error"]["code"])
+        assert garbage["error"]["code"] == -32700, garbage
+
+        print("\n全部通过：4 个工具调用 / 2 个错误路径（坏工具 + 非 JSON 输入）")
         return 0
     finally:
         proc.terminate()
